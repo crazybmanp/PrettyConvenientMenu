@@ -105,11 +105,15 @@ namespace PrettyConvenientMenu.UI.Sections
         /// <summary>
         /// Formats the estimated time to completion for Column 5 (ETA).
         /// </summary>
-        public static string FormatEta(SpottedCarInfo car)
+        public static string FormatEta(SpottedCarInfo car, FacilityType facilityType)
         {
-            return car.EstimatedTimeToCompletion.HasValue
-                ? FormatHelper.FormatDuration(car.EstimatedTimeToCompletion)
-                : "--";
+            if (!car.EstimatedTimeToCompletion.HasValue)
+            {
+                return "--";
+            }
+
+            string subMinuteText = facilityType == FacilityType.Interchange ? "Due" : "< 1 min";
+            return FormatHelper.FormatDuration(car.EstimatedTimeToCompletion, subMinuteText);
         }
     }
 }

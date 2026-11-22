@@ -37,7 +37,7 @@ namespace PrettyConvenientMenu.UI.Sections
                 GameDateTime now = TimeWeather.Now;
                 string styleLabel = info.ServiceStyle == Model.Ops.Interchange.NextServiceStyle.Extra ? "Extra" : "Daily";
                 double hoursUntil = Math.Max(0.0, (info.NextServiceTime - now) * (1.0 / 3600.0));
-                string etaStr = FormatHelper.FormatDuration(TimeSpan.FromHours(hoursUntil));
+                string etaStr = FormatHelper.FormatDuration(TimeSpan.FromHours(hoursUntil), "Due");
                 builder.AddLabel($"<b>NEXT SERVICE:</b> <color=#90CAF9>{info.NextServiceTime}</color> ({etaStr} · {styleLabel})");
             }
 

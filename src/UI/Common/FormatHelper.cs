@@ -184,7 +184,7 @@ namespace PrettyConvenientMenu.UI.Common
             return finishTime.Day == now.Day ? finishTime.TimeString() : finishTime.ToString();
         }
 
-        public static string FormatDuration(TimeSpan? duration)
+        public static string FormatDuration(TimeSpan? duration, string subMinuteText = "< 1 min")
         {
             if (!duration.HasValue)
             {
@@ -194,7 +194,7 @@ namespace PrettyConvenientMenu.UI.Common
             TimeSpan val = duration.Value;
             if (val.TotalMinutes < 1.0)
             {
-                return "< 1 min";
+                return subMinuteText;
             }
 
             if (val.TotalHours < 1.0)

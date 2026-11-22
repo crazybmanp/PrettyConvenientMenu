@@ -255,7 +255,7 @@ namespace PrettyConvenientMenu.UI.Sections
 
             if (includeEtaColumn)
             {
-                string etaStr = SpurCellFormatter.FormatEta(car);
+                string etaStr = SpurCellFormatter.FormatEta(car, facilityType);
                 rowCells[idx] = row.AddLabel(etaStr, t =>
                 {
                     t.alignment = TextAlignmentOptions.Right;

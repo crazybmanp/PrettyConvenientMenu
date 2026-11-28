@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.1
+- Added locomotive sand (`silica-sand` / `StorageUnloader`) support to Engine Service facilities in both the Facility Monitor and Supply & MOW Fleet Manager (compatible with Tet'z Locomotive Traction mod).
+- Updated facility and spur classification so `RepairTrack` takes precedence over co-located `StorageUnloader` components at engine houses.
+- Fixed Supply & MOW Fleet Manager on-track delivery measurement counting parked locomotives or unwaybilled cars on shared track spans.
+
 ## 0.5.0
 - Added **Supply & MOW Fleet Manager (In-Development)**: track supply cars, manage MOW stockpile targets and projects, dispatch supply work orders, and manage work trains from the fleet window and Car Inspector.
 - Added interchange Facility Monitor support, tracking outbound/returning off-map cars, interchange orders, and fee estimates (#13).

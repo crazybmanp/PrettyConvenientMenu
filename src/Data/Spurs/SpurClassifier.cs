@@ -24,14 +24,14 @@ namespace PrettyConvenientMenu.Data.Spurs
                 return CarGroupRole.Interchange;
             }
 
-            if (caps.CanStorageTransfer)
-            {
-                return CarGroupRole.MowMaterialHandling;
-            }
-
             if (caps.CanRepair)
             {
                 return CarGroupRole.LocomotiveRepair;
+            }
+
+            if (caps.CanStorageTransfer)
+            {
+                return CarGroupRole.MowMaterialHandling;
             }
 
             if (caps.CanTeamTrack)

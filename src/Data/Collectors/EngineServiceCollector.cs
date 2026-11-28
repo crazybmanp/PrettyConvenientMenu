@@ -38,20 +38,43 @@ namespace PrettyConvenientMenu.Data.Collectors
             {
                 if (component is IndustryUnloader unloader && unloader.load is { } load)
                 {
-                    string? prefix = !unloader.sharedStorage ? unloader.subIdentifier : null;
-                    float currentStock = industry.Storage != null
-                        ? industry.Storage.QuantityInStorage(load, prefix)
-                        : 0f;
-
-                    bool isRepairParts = repairTrack != null &&
-                        (string.Equals(load.id, repairTrack.repairPartsLoadId, StringComparison.OrdinalIgnoreCase) ||
-                         string.Equals(unloader.ShortName(industry), repairTrack.ShortName(industry), StringComparison.OrdinalIgnoreCase));
-
-                    BufferRole role = isRepairParts ? BufferRole.MaintenanceReserve : BufferRole.LocomotiveSupply;
-                    string? qualifier = !unloader.sharedStorage ? (unloader.ShortName(industry) ?? unloader.subIdentifier) : null;
-                    snapshot.Buffers.AddReserve(load, role, currentStock, Mathf.Max(0.001f, unloader.maxStorage), prefix, qualifier, isRepairParts);
+                    AddUnloaderReserve(industry, snapshot, repairTrack, unloader, load, unloader.maxStorage, unloader.sharedStorage);
+                }
+                else if (component is StorageUnloader storageUnloader && storageUnloader.loads != null)
+                {
+                    foreach (StorageUnloader.LoadEntry entry in storageUnloader.loads)
+                    {
+                        if (entry.load is { } storageLoad)
+                        {
+                            float capacity = entry.storage * storageLoad.NominalQuantityPerCarLoad;
+                            AddUnloaderReserve(industry, snapshot, repairTrack, storageUnloader, storageLoad, capacity, storageUnloader.sharedStorage);
+                        }
+                    }
                 }
             }
+        }
+
+        private static void AddUnloaderReserve(
+            Industry industry,
+            FacilitySnapshot snapshot,
+            RepairTrack? repairTrack,
+            IndustryComponent component,
+            Model.Ops.Definition.Load load,
+            float maxCapacity,
+            bool sharedStorage)
+        {
+            string? prefix = !sharedStorage ? component.subIdentifier : null;
+            float currentStock = industry.Storage != null
+                ? industry.Storage.QuantityInStorage(load, prefix)
+                : 0f;
+
+            bool isRepairParts = repairTrack != null &&
+                (string.Equals(load.id, repairTrack.repairPartsLoadId, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(component.ShortName(industry), repairTrack.ShortName(industry), StringComparison.OrdinalIgnoreCase));
+
+            BufferRole role = isRepairParts ? BufferRole.MaintenanceReserve : BufferRole.LocomotiveSupply;
+            string? qualifier = !sharedStorage ? (component.ShortName(industry) ?? component.subIdentifier) : null;
+            snapshot.Buffers.AddReserve(load, role, currentStock, Mathf.Max(0.001f, maxCapacity), prefix, qualifier, isRepairParts);
         }
 
         public void EvaluateFacilityDiagnostics(Industry industry, FacilitySnapshot snapshot)

@@ -67,16 +67,16 @@ namespace PrettyConvenientMenu.Data
                     return FacilityType.Interchange;
                 }
 
-                // 1. MOW Supply Tracks (ties, rails, ballast)
-                if (hasStorageLoaderOrUnloader)
-                {
-                    return FacilityType.MaintenanceOfWay;
-                }
-
-                // 2. Equipment / Locomotive Repair Tracks
+                // 1. Equipment / Locomotive Repair Tracks (takes precedence over co-located storage unloaders)
                 if (hasRepairTrack)
                 {
                     return FacilityType.EngineService;
+                }
+
+                // 2. MOW Supply Tracks (ties, rails, ballast)
+                if (hasStorageLoaderOrUnloader)
+                {
+                    return FacilityType.MaintenanceOfWay;
                 }
 
                 // 3. Commercial Progression / Production Loaders

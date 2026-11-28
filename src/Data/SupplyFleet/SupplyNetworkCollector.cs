@@ -29,7 +29,7 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
 
         private static readonly HashSet<string> FuelLoadIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
-            "coal", "diesel-fuel", "diesel", "repair-parts", "parts"
+            "coal", "diesel-fuel", "diesel", "repair-parts", "parts", "sand", "silica-sand"
         };
 
         private MilePost[]? cachedMilePosts;
@@ -506,46 +506,40 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
                         continue;
                     }
 
-                    string? prefix = !unloader.sharedStorage ? unloader.subIdentifier : null;
-                    float curStock = industry.Storage != null ? industry.Storage.QuantityInStorage(load, prefix) : 0f;
-                    float maxCap = Mathf.Max(0.001f, unloader.maxStorage);
-                    bool hasTarget = true;
-                    float target = store.TryGetTargetStock(industry, load, out float savedTarget)
-                        ? savedTarget
-                        : maxCap;
-
-                    (float onTrackDelivery, float fleetIn, float nonFleetIn) = MeasureInboundTonnage(
-                        industry, unloader, load, fleetById, includeSpottedDelivery: true);
-
-                    if (repairTrack != null && string.Equals(load.id, repairTrack.repairPartsLoadId, StringComparison.OrdinalIgnoreCase))
+                    AddFuelSinkBar(
+                        industry,
+                        areaName,
+                        areaColor,
+                        store,
+                        fleetById,
+                        repairTrack,
+                        node,
+                        unloader,
+                        load,
+                        unloader.maxStorage,
+                        unloader.sharedStorage);
+                }
+                else if (comp is StorageUnloader storageUnloader && storageUnloader.loads != null)
+                {
+                    foreach (StorageUnloader.LoadEntry entry in storageUnloader.loads)
                     {
-                        if (curStock + onTrackDelivery + fleetIn + nonFleetIn < maxCap * 0.25f)
+                        if (entry.load is { } storageLoad && IsFuelOrRepairLoad(storageLoad))
                         {
-                            node.HasRepairAlert = true;
-                            node.AlertText = "Repair Parts Low";
+                            float capacity = entry.storage * storageLoad.NominalQuantityPerCarLoad;
+                            AddFuelSinkBar(
+                                industry,
+                                areaName,
+                                areaColor,
+                                store,
+                                fleetById,
+                                repairTrack,
+                                node,
+                                storageUnloader,
+                                storageLoad,
+                                capacity,
+                                storageUnloader.sharedStorage);
                         }
                     }
-
-                    node.Bars.Add(new SupplyCommodityBar
-                    {
-                        FacilityId = industry.identifier,
-                        FacilityDisplayName = industry.DisplayName,
-                        AreaName = areaName,
-                        AreaColor = areaColor,
-                        Load = load,
-                        CurrentAmount = curStock,
-                        DeliveryAmount = onTrackDelivery,
-                        MaxCapacity = maxCap,
-                        HasTarget = hasTarget,
-                        TargetAmount = target,
-                        RemainingDemand = Mathf.Max(0f, target - curStock - onTrackDelivery - fleetIn),
-                        FleetInboundAmount = fleetIn,
-                        NonFleetInboundAmount = nonFleetIn,
-                        IsSinkDemandOnly = false,
-                        IsTargetEditable = true,
-                        DestinationPosition = (OpsCarPosition)unloader,
-                        DestinationKind = WorkOrderDestinationKind.EngineTerminal
-                    });
                 }
             }
 
@@ -553,6 +547,61 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
             {
                 snapshot.FuelSinks.Add(node);
             }
+        }
+
+        private static void AddFuelSinkBar(
+            Industry industry,
+            string areaName,
+            Color areaColor,
+            SupplyFleetStore store,
+            Dictionary<string, SupplyCarInfo> fleetById,
+            RepairTrack? repairTrack,
+            SupplyFacilityNode node,
+            IndustryComponent component,
+            Load load,
+            float maxStorage,
+            bool sharedStorage)
+        {
+            string? prefix = !sharedStorage ? component.subIdentifier : null;
+            float curStock = industry.Storage != null ? industry.Storage.QuantityInStorage(load, prefix) : 0f;
+            float maxCap = Mathf.Max(0.001f, maxStorage);
+            bool hasTarget = true;
+            float target = store.TryGetTargetStock(industry, load, out float savedTarget)
+                ? savedTarget
+                : maxCap;
+
+            (float onTrackDelivery, float fleetIn, float nonFleetIn) = MeasureInboundTonnage(
+                industry, component, load, fleetById, includeSpottedDelivery: true);
+
+            if (repairTrack != null && string.Equals(load.id, repairTrack.repairPartsLoadId, StringComparison.OrdinalIgnoreCase))
+            {
+                if (curStock + onTrackDelivery + fleetIn + nonFleetIn < maxCap * 0.25f)
+                {
+                    node.HasRepairAlert = true;
+                    node.AlertText = "Repair Parts Low";
+                }
+            }
+
+            node.Bars.Add(new SupplyCommodityBar
+            {
+                FacilityId = industry.identifier,
+                FacilityDisplayName = industry.DisplayName,
+                AreaName = areaName,
+                AreaColor = areaColor,
+                Load = load,
+                CurrentAmount = curStock,
+                DeliveryAmount = onTrackDelivery,
+                MaxCapacity = maxCap,
+                HasTarget = hasTarget,
+                TargetAmount = target,
+                RemainingDemand = Mathf.Max(0f, target - curStock - onTrackDelivery - fleetIn),
+                FleetInboundAmount = fleetIn,
+                NonFleetInboundAmount = nonFleetIn,
+                IsSinkDemandOnly = false,
+                IsTargetEditable = true,
+                DestinationPosition = (OpsCarPosition)component,
+                DestinationKind = WorkOrderDestinationKind.EngineTerminal
+            });
         }
 
         private void BuildMilestoneSinks(SupplyFleetStore store, SupplyNetworkSnapshot snapshot)
@@ -762,7 +811,13 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
                     {
                         foreach (Car car in carsOnTrack)
                         {
-                            if (car == null) continue;
+                            if (car == null || car.IsLocomotive) continue;
+                            bool isOrderedHere = fleetById.TryGetValue(car.id, out SupplyCarInfo fleetCar)
+                                && fleetCar.ActiveOrder != null
+                                && fleetCar.ActiveOrder.IsForComponentAndLoad(targetComponent, load);
+                            bool isWaybilledHere = CarTrackingHelper.IsWaybilledHere(car.Waybill, industry, targetComponent);
+                            if (!isOrderedHere && !isWaybilledHere) continue;
+
                             (Load? carLoad, float qty, _) = CarTrackingHelper.GetCarCargo(car, null);
                             if (carLoad != null &&
                                 string.Equals(carLoad.id, load.id, StringComparison.OrdinalIgnoreCase) &&
@@ -1117,7 +1172,7 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
             if (load == null || string.IsNullOrEmpty(load.id)) return false;
             if (FuelLoadIds.Contains(load.id)) return true;
             string lower = load.id.ToLowerInvariant();
-            return lower.Contains("coal") || lower.Contains("diesel") || lower.Contains("repair");
+            return lower.Contains("coal") || lower.Contains("diesel") || lower.Contains("repair") || lower.Contains("sand");
         }
 
         private static bool IsWorkCar(Car car)

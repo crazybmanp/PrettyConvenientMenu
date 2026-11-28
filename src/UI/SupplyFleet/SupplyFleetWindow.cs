@@ -838,7 +838,7 @@ namespace PrettyConvenientMenu.UI.SupplyFleet
 
             string lower = key.ToLowerInvariant();
             if (lower.Contains("work train") || lower.Contains("passive")) return 2;
-            if (lower.Contains("engine") || lower.Contains("repair") || lower.Contains("diesel") || lower.Contains("coal")) return 1;
+            if (lower.Contains("engine") || lower.Contains("repair") || lower.Contains("diesel") || lower.Contains("coal") || lower.Contains("sand")) return 1;
             return 0;
         }
 
@@ -984,7 +984,7 @@ namespace PrettyConvenientMenu.UI.SupplyFleet
                 RectTransform col1 = columns.VStack(v =>
                 {
                     v.ConfigureLayout(6f);
-                    v.AddLabel("<size=13><b>1. ORIGINS</b></size> <size=11><color=#90A4AE>(Coal, Diesel, Parts)</color></size>");
+                    v.AddLabel("<size=13><b>1. ORIGINS</b></size> <size=11><color=#90A4AE>(Coal, Diesel, Sand, Parts)</color></size>");
                     BuildGroupedOriginSections(v, snapshot.FuelOrigins);
                 });
                 ConfigureColumn(col1);

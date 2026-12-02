@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using Model;
 using Model.Ops;
 using PrettyConvenientMenu.Data.Facilities;
+using PrettyConvenientMenu.Data.Helpers;
 using PrettyConvenientMenu.Data.RollingStock;
 using Track;
 
@@ -95,11 +97,74 @@ namespace PrettyConvenientMenu.Data.Spurs
                 spurList.Add(comp);
             }
 
+            List<(string TrackName, List<IndustryComponent> Components, List<Car> Cars)> collectedSpurs =
+                new List<(string, List<IndustryComponent>, List<Car>)>(spursByTrack.Count);
+            Dictionary<string, int> claimedSpurByCarId = new Dictionary<string, int>(StringComparer.Ordinal);
+
             foreach (List<IndustryComponent> spurComponents in spursByTrack.Values)
             {
                 string trackName = spurComponents[0].ShortName(industry) ?? spurComponents[0].DisplayName ?? "Spur";
-                ClassifySpur(trackName, spurComponents, industry, snapshot, opsController);
+                IEnumerable<Car>? rawCars = opsController.CarsAtPosition(spurComponents[0]);
+                List<Car> cars = rawCars != null ? new List<Car>(rawCars) : new List<Car>();
+                int spurIndex = collectedSpurs.Count;
+                collectedSpurs.Add((trackName, spurComponents, cars));
+
+                for (int i = 0; i < cars.Count; i++)
+                {
+                    Car car = cars[i];
+                    if (car == null || string.IsNullOrEmpty(car.id)) continue;
+
+                    if (SpurOwnsCarOrderOrRepair(car, spurComponents, industry, opsController))
+                    {
+                        claimedSpurByCarId[car.id] = spurIndex;
+                    }
+                }
             }
+
+            HashSet<string> assignedCarIds = new HashSet<string>(StringComparer.Ordinal);
+            for (int i = 0; i < collectedSpurs.Count; i++)
+            {
+                (string trackName, List<IndustryComponent> spurComponents, List<Car> cars) = collectedSpurs[i];
+                List<Car> deduplicatedCars = new List<Car>(cars.Count);
+                for (int c = 0; c < cars.Count; c++)
+                {
+                    Car car = cars[c];
+                    if (car == null || string.IsNullOrEmpty(car.id)) continue;
+                    if (claimedSpurByCarId.TryGetValue(car.id, out int ownerIndex) && ownerIndex != i)
+                    {
+                        continue;
+                    }
+                    if (!assignedCarIds.Add(car.id))
+                    {
+                        continue;
+                    }
+                    deduplicatedCars.Add(car);
+                }
+
+                ClassifySpur(trackName, spurComponents, deduplicatedCars, industry, snapshot, opsController);
+            }
+        }
+
+        private static bool SpurOwnsCarOrderOrRepair(
+            Car car,
+            IReadOnlyList<IndustryComponent> components,
+            Industry industry,
+            OpsController opsController)
+        {
+            for (int i = 0; i < components.Count; i++)
+            {
+                IndustryComponent comp = components[i];
+                if (CarTrackingHelper.IsWaybilledHere(car.Waybill, industry, comp))
+                {
+                    return true;
+                }
+                if (comp is RepairTrack rt &&
+                    RepairTrackHelper.TryGetProgramRepairMode(car, rt, opsController, out _))
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         /// <summary>
@@ -108,6 +173,17 @@ namespace PrettyConvenientMenu.Data.Spurs
         public static void ClassifySpur(
             string trackName,
             IReadOnlyList<IndustryComponent> componentsOnSpur,
+            Industry industry,
+            FacilitySnapshot snapshot,
+            OpsController opsController)
+        {
+            ClassifySpur(trackName, componentsOnSpur, null, industry, snapshot, opsController);
+        }
+
+        private static void ClassifySpur(
+            string trackName,
+            IReadOnlyList<IndustryComponent> componentsOnSpur,
+            IReadOnlyList<Car>? preCollectedCars,
             Industry industry,
             FacilitySnapshot snapshot,
             OpsController opsController)
@@ -130,7 +206,7 @@ namespace PrettyConvenientMenu.Data.Spurs
                 CollectValidSpanIds(component, spurGroup.TrackSpanIds);
             }
 
-            IEnumerable<Car>? carsOnTrack = opsController.CarsAtPosition(componentsOnSpur[0]);
+            IEnumerable<Car>? carsOnTrack = preCollectedCars ?? opsController.CarsAtPosition(componentsOnSpur[0]);
             if (carsOnTrack == null) return;
 
             SpottedCarClassifier.ClassifySpurCars(

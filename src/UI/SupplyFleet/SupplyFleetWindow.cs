@@ -308,7 +308,8 @@ namespace PrettyConvenientMenu.UI.SupplyFleet
                 if (!string.IsNullOrEmpty(editingTargetsFacilityId) ||
                     showNewJobForm ||
                     activeTab == SupplyFleetTab.ManageFleet ||
-                    (WorldCarPicker.Shared != null && WorldCarPicker.Shared.IsActive))
+                    (WorldCarPicker.Shared != null && WorldCarPicker.Shared.IsActive) ||
+                    IsUserInteractingWithControls())
                 {
                     continue;
                 }
@@ -324,6 +325,34 @@ namespace PrettyConvenientMenu.UI.SupplyFleet
             }
 
             refreshCoroutine = null;
+        }
+
+        private bool IsUserInteractingWithControls()
+        {
+            if (Window == null)
+            {
+                return false;
+            }
+
+            TMP_Dropdown[] dropdowns = Window.GetComponentsInChildren<TMP_Dropdown>(true);
+            for (int i = 0; i < dropdowns.Length; i++)
+            {
+                if (dropdowns[i] != null && dropdowns[i].IsExpanded)
+                {
+                    return true;
+                }
+            }
+
+            TMP_InputField[] inputs = Window.GetComponentsInChildren<TMP_InputField>(true);
+            for (int i = 0; i < inputs.Length; i++)
+            {
+                if (inputs[i] != null && inputs[i].isFocused)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         protected override void OnWindowDisable()

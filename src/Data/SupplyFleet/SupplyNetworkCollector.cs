@@ -621,10 +621,6 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
 
                 string sinkId = $"milestone:{milestone.name}";
                 Car? assignedWorkCar = store.GetAssignedWorkCar(sinkId);
-                if (assignedWorkCar == null && snapshot.AvailableWorkCars.Count == 1)
-                {
-                    assignedWorkCar = snapshot.AvailableWorkCars[0];
-                }
 
                 string milestoneTitle = !string.IsNullOrEmpty(milestone.Title) ? milestone.Title : milestone.name;
                 string stagingLabel = assignedWorkCar != null

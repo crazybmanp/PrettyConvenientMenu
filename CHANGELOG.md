@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.2
+- Added distance (`Dist`) column and closest-first sorting to all en-route car groups in the Facility Monitor (#16).
+- Added collapsible storage buffer sections with compact single-row mini bars and persistent fold state in `settings.json` (#14).
+- Added support for combined MOW and Engine Service facilities in the Supply & MOW Fleet Manager (#20).
+- Used official Railroader `Area.tagColor` values for Supply & MOW Fleet Manager area colors.
+- Updated `TransferQueueHelper` to invoke `IndustryComponent.CarTypeMatches(IOpsCar)` for compatibility with mods like Special Delivery.
+- Added an error modal popup when `FacilityWindow.Open` fails, and improved Supply Fleet UI/work-car behavior and spur car deduplication (#19).
+
 ## 0.5.1
 - Added locomotive sand (`silica-sand` / `StorageUnloader`) support to Engine Service facilities in both the Facility Monitor and Supply & MOW Fleet Manager (compatible with Tet'z Locomotive Traction mod).
 - Updated facility and spur classification so `RepairTrack` takes precedence over co-located `StorageUnloader` components at engine houses.

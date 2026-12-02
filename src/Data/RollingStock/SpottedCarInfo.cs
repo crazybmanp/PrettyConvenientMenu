@@ -4,6 +4,7 @@ using Model.Definition.Data;
 using Model.Ops;
 using Model.Ops.Definition;
 using PrettyConvenientMenu.Data.Helpers;
+using UnityEngine;
 
 namespace PrettyConvenientMenu.Data.RollingStock
 {
@@ -30,6 +31,7 @@ namespace PrettyConvenientMenu.Data.RollingStock
 
         public float TransferRatePerMinute { get; set; }
         public TimeSpan? EstimatedTimeToCompletion { get; set; }
+        public float? DistanceMiles { get; set; }
 
         public CarStatus Status { get; set; } = CarStatus.Unassigned;
         public string StatusDetail { get; set; } = string.Empty;
@@ -161,6 +163,18 @@ namespace PrettyConvenientMenu.Data.RollingStock
             EstimatedTimeToCompletion = eta;
             Status = CarStatus.EnRoute;
             StatusDetail = statusDetail;
+        }
+
+        public void SetDistance(Car? car, IndustryComponent? targetComponent)
+        {
+            if (car == null || targetComponent == null || car.IsInBardo)
+            {
+                DistanceMiles = null;
+                return;
+            }
+
+            float meters = Vector3.Distance(car.GetCenterPosition(), targetComponent.CenterPoint);
+            DistanceMiles = meters * 0.0006213712f;
         }
 
         public void MarkInterchange(CarStatus status, string statusDetail, TimeSpan? eta = null)

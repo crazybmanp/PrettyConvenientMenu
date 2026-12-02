@@ -115,5 +115,21 @@ namespace PrettyConvenientMenu.UI.Sections
             string subMinuteText = facilityType == FacilityType.Interchange ? "Due" : "< 1 min";
             return FormatHelper.FormatDuration(car.EstimatedTimeToCompletion, subMinuteText);
         }
+
+        /// <summary>
+        /// Formats the straight-line distance to the target facility for en-route cars.
+        /// </summary>
+        public static string FormatDistance(SpottedCarInfo car)
+        {
+            if (!car.DistanceMiles.HasValue)
+            {
+                return "--";
+            }
+
+            float miles = car.DistanceMiles.Value;
+            return miles < 0.1f
+                ? $"{miles * 5280f:F0} ft"
+                : $"{miles:F1} mi";
+        }
     }
 }

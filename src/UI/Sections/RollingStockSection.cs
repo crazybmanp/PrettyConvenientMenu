@@ -136,8 +136,9 @@ namespace PrettyConvenientMenu.UI.Sections
             }
 
             bool isRepairSpur = group.Role is CarGroupRole.LocomotiveRepair or CarGroupRole.EnRouteRepair;
+            bool isEnRouteGroup = group.IsEnRoute;
             bool includeRateColumn = facilityType != FacilityType.Interchange;
-            bool includeEtaColumn = facilityType != FacilityType.Interchange || group.Role == CarGroupRole.InterchangeBardo;
+            bool includeEtaColumn = facilityType != FacilityType.Interchange || group.Role == CarGroupRole.InterchangeBardo || isEnRouteGroup;
             int colCount = 3 + (includeRateColumn ? 1 : 0) + (includeEtaColumn ? 1 : 0);
 
             // Render Header
@@ -147,7 +148,8 @@ namespace PrettyConvenientMenu.UI.Sections
                 h.ConfigureLayout(ColumnSpacing);
                 string col3Title = isRepairSpur ? "<b>Cond</b>" : "<b>Load</b>";
                 string col4Title = isRepairSpur ? "<b>Parts</b>" : "<b>Rate</b>";
-                RenderHeaders(h, headerCells, col3Title, col4Title, includeRateColumn, includeEtaColumn);
+                string col5Title = isEnRouteGroup ? "<b>Dist</b>" : "<b>ETA</b>";
+                RenderHeaders(h, headerCells, col3Title, col4Title, col5Title, includeRateColumn, includeEtaColumn);
             });
             allHeaders.Add(headerCells);
 
@@ -162,7 +164,7 @@ namespace PrettyConvenientMenu.UI.Sections
                 scrollBuilder.HStack(row =>
                 {
                     row.ConfigureLayout(ColumnSpacing);
-                    RenderRow(row, car, isRepairSpur, facilityType, includeRateColumn, includeEtaColumn, rowCells);
+                    RenderRow(row, car, isRepairSpur, isEnRouteGroup, facilityType, includeRateColumn, includeEtaColumn, rowCells);
                 });
 
                 allRows.Add(rowCells);
@@ -173,7 +175,7 @@ namespace PrettyConvenientMenu.UI.Sections
             scrollBuilder.Spacer(GroupBottomSpacing);
         }
 
-        private static void RenderHeaders(UIPanelBuilder row, RectTransform[] cells, string col3Title, string col4Title, bool includeRateColumn, bool includeEtaColumn)
+        private static void RenderHeaders(UIPanelBuilder row, RectTransform[] cells, string col3Title, string col4Title, string col5Title, bool includeRateColumn, bool includeEtaColumn)
         {
             cells[0] = row.AddLabel("<b>Car</b>", t => t.textWrappingMode = TextWrappingModes.NoWrap);
             cells[1] = row.AddLabel("<b>Status</b>", t => t.textWrappingMode = TextWrappingModes.NoWrap);
@@ -194,7 +196,7 @@ namespace PrettyConvenientMenu.UI.Sections
             }
             if (includeEtaColumn)
             {
-                cells[idx] = row.AddLabel("<b>ETA</b>", t =>
+                cells[idx] = row.AddLabel(col5Title, t =>
                 {
                     t.alignment = TextAlignmentOptions.Right;
                     t.textWrappingMode = TextWrappingModes.NoWrap;
@@ -206,6 +208,7 @@ namespace PrettyConvenientMenu.UI.Sections
             UIPanelBuilder row,
             SpottedCarInfo car,
             bool isRepairSpur,
+            bool isEnRouteGroup,
             FacilityType facilityType,
             bool includeRateColumn,
             bool includeEtaColumn,
@@ -255,8 +258,10 @@ namespace PrettyConvenientMenu.UI.Sections
 
             if (includeEtaColumn)
             {
-                string etaStr = SpurCellFormatter.FormatEta(car, facilityType);
-                rowCells[idx] = row.AddLabel(etaStr, t =>
+                string etaOrDistStr = isEnRouteGroup
+                    ? SpurCellFormatter.FormatDistance(car)
+                    : SpurCellFormatter.FormatEta(car, facilityType);
+                rowCells[idx] = row.AddLabel(etaOrDistStr, t =>
                 {
                     t.alignment = TextAlignmentOptions.Right;
                     t.textWrappingMode = TextWrappingModes.NoWrap;

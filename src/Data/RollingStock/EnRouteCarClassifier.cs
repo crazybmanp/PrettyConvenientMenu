@@ -54,6 +54,7 @@ namespace PrettyConvenientMenu.Data.RollingStock
 
                         SpottedCarInfo carInfo = new SpottedCarInfo(car, opsCar);
                         carInfo.MarkRepair(demand, CarStatus.EnRoute, isOverhaul ? "En Route (Overhaul)" : "En Route (Repair)", car.Condition);
+                        carInfo.SetDistance(car, repairTrack);
 
                         string trackName = repairTrack.ShortName(industry) ?? "Repair Track";
                         snapshot.GetOrAddCarGroup(trackName, CarGroupRole.EnRouteRepair).Cars.Add(carInfo);
@@ -125,6 +126,7 @@ namespace PrettyConvenientMenu.Data.RollingStock
                         ? "Outbound"
                         : (waybill.Tag == "sell" ? "Selling" : "En Route");
                     carInfo.MarkEnRoute(detail);
+                    carInfo.SetDistance(car, destComp);
                     snapshot.GetOrAddCarGroup("En Route (Arriving)", CarGroupRole.EnRouteWaybill).Cars.Add(carInfo);
                     continue;
                 }
@@ -150,6 +152,7 @@ namespace PrettyConvenientMenu.Data.RollingStock
                         carInfo.MarkEnRoute($"En Route ({icLoader.load?.description ?? "Load"})");
                     }
 
+                    carInfo.SetDistance(car, destComp);
                     snapshot.GetOrAddCarGroup("En Route (Arriving)", CarGroupRole.EnRouteWaybill).Cars.Add(carInfo);
                     continue;
                 }
@@ -167,6 +170,7 @@ namespace PrettyConvenientMenu.Data.RollingStock
 
                     SpottedCarInfo carInfo = new SpottedCarInfo(car, opsCar);
                     carInfo.MarkEnRoute();
+                    carInfo.SetDistance(car, destComp);
                     snapshot.GetOrAddCarGroup("En Route (Arriving)", CarGroupRole.EnRouteWaybill).Cars.Add(carInfo);
                     continue;
                 }
@@ -180,6 +184,7 @@ namespace PrettyConvenientMenu.Data.RollingStock
                         carInfo.SetLoad(inLoad, qty, cap);
                     }
                     carInfo.MarkEnRoute();
+                    carInfo.SetDistance(car, destComp);
                     snapshot.GetOrAddCarGroup("En Route (Arriving)", CarGroupRole.EnRouteWaybill).Cars.Add(carInfo);
                     continue;
                 }
@@ -217,8 +222,24 @@ namespace PrettyConvenientMenu.Data.RollingStock
                     SpottedCarInfo carInfo = new SpottedCarInfo(car, opsCar);
                     carInfo.SetLoad(outLoad, qty, cap);
                     carInfo.MarkEnRoute();
+                    carInfo.SetDistance(car, destComp);
                     snapshot.GetOrAddCarGroup("En Route (Arriving)", CarGroupRole.EnRouteWaybill).Cars.Add(carInfo);
                     continue;
+                }
+            }
+
+            for (int i = spottedGroupCount; i < snapshot.CarGroups.Count; i++)
+            {
+                FacilityCarGroup group = snapshot.CarGroups[i];
+                if (group.IsEnRoute && group.Cars.Count > 1)
+                {
+                    group.Cars.Sort((a, b) =>
+                    {
+                        float da = a.DistanceMiles ?? float.MaxValue;
+                        float db = b.DistanceMiles ?? float.MaxValue;
+                        int cmp = da.CompareTo(db);
+                        return cmp != 0 ? cmp : string.Compare(a.ReportingMark, b.ReportingMark, StringComparison.OrdinalIgnoreCase);
+                    });
                 }
             }
         }
@@ -296,6 +317,7 @@ namespace PrettyConvenientMenu.Data.RollingStock
                 ? "En Route (Loading)"
                 : $"Loading ({activeOrder.SourceDisplayName})";
             carInfo.MarkEnRoute(detail);
+            carInfo.SetDistance(car, orderDestComp);
             snapshot.GetOrAddCarGroup("En Route (Arriving)", CarGroupRole.EnRouteWaybill).Cars.Add(carInfo);
         }
 

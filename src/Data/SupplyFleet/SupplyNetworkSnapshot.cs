@@ -284,11 +284,34 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
 
             if (!areaColors.TryGetValue(areaName!, out Color col))
             {
-                col = LandingColors.GetSwatch(nextAreaColorIndex++).Color;
+                if (!TryGetOfficialAreaColor(areaName!, out col))
+                {
+                    col = LandingColors.GetSwatch(nextAreaColorIndex++).Color;
+                }
                 areaColors[areaName!] = col;
             }
 
             return col;
+        }
+
+        private static bool TryGetOfficialAreaColor(string areaName, out Color color)
+        {
+            if (OpsController.Shared != null)
+            {
+                foreach (Area area in OpsController.Shared.Areas)
+                {
+                    if (area != null &&
+                        string.Equals(area.name, areaName, StringComparison.OrdinalIgnoreCase) &&
+                        area.tagColor.a > 0.01f)
+                    {
+                        color = area.tagColor;
+                        return true;
+                    }
+                }
+            }
+
+            color = default;
+            return false;
         }
 
         /// <summary>

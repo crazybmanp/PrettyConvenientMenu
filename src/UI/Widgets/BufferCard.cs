@@ -6,6 +6,7 @@ using PrettyConvenientMenu.UI.Widgets.ProgressBar;
 using TMPro;
 using UI.Builder;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace PrettyConvenientMenu.UI.Widgets
 {
@@ -22,6 +23,91 @@ namespace PrettyConvenientMenu.UI.Widgets
     internal static class BufferCard
     {
         /// <summary>
+        /// Renders a compact single-row mini bar summary for a collapsed buffer section.
+        /// </summary>
+        public static void RenderMini(UIPanelBuilder builder, BufferInfo? buf, BufferCardMode mode = BufferCardMode.Commercial)
+        {
+            if (buf == null)
+            {
+                return;
+            }
+
+            bool hasCapacityLimit = buf.MaxCapacity > 0.001f;
+            string currentText = FormatHelper.FormatQuantity(buf.CurrentAmount, buf.Units);
+            string badge = ResolveBadge(buf, mode);
+            string valueText = hasCapacityLimit ? $"{buf.FillRatio * 100f:F0}%" : currentText;
+            string tooltipText = hasCapacityLimit
+                ? $"{currentText} / {FormatHelper.FormatQuantity(buf.MaxCapacity, buf.Units)} ({buf.FillRatio * 100f:F0}%)"
+                : currentText;
+
+            RectTransform rowRt = builder.HStack(h =>
+            {
+                h.ConfigureLayout(8f, new RectOffset(0, 0, 1, 1));
+                RectTransform labelRt = h.AddLabel($"<size=12>{badge}<b>{buf.CargoDisplayName}</b></size>", t =>
+                {
+                    t.textWrappingMode = TextWrappingModes.NoWrap;
+                    t.overflowMode = TextOverflowModes.Ellipsis;
+                });
+                LayoutElement labelLe = labelRt.GetComponent<LayoutElement>() ?? labelRt.gameObject.AddComponent<LayoutElement>();
+                labelLe.preferredWidth = 185f;
+                labelLe.minWidth = 120f;
+                labelLe.flexibleWidth = 0f;
+                TrackHoverHelper.Attach(labelRt, buf.TrackSpanIds);
+
+                if (hasCapacityLimit)
+                {
+                    RectTransform? barRt = ProgressBarFactory.CreateMiniBar(h, buf.FillRatio, buf.ActiveInboundRatio, buf.ActiveOutboundRatio);
+                    if (barRt != null)
+                    {
+                        LayoutElement barLe = barRt.GetComponent<LayoutElement>() ?? barRt.gameObject.AddComponent<LayoutElement>();
+                        barLe.minWidth = 60f;
+                        barLe.flexibleWidth = 1f;
+                    }
+                }
+                else
+                {
+                    h.AddExpandingVerticalSpacer();
+                }
+
+                RectTransform valRt = h.AddLabel($"<size=12>{valueText}</size>", t =>
+                {
+                    t.alignment = TextAlignmentOptions.Right;
+                    t.textWrappingMode = TextWrappingModes.NoWrap;
+                });
+                LayoutElement valLe = valRt.GetComponent<LayoutElement>() ?? valRt.gameObject.AddComponent<LayoutElement>();
+                valLe.preferredWidth = 60f;
+                valLe.minWidth = 45f;
+                valLe.flexibleWidth = 0f;
+            }).Tooltip(buf.CargoDisplayName, tooltipText);
+
+            if (rowRt != null)
+            {
+                HorizontalLayoutGroup? hlg = rowRt.GetComponent<HorizontalLayoutGroup>();
+                if (hlg != null)
+                {
+                    hlg.childControlWidth = true;
+                    hlg.childForceExpandHeight = false;
+                    hlg.childAlignment = TextAnchor.MiddleLeft;
+                }
+
+                LayoutElement rowLe = rowRt.GetComponent<LayoutElement>() ?? rowRt.gameObject.AddComponent<LayoutElement>();
+                rowLe.flexibleHeight = 0f;
+            }
+        }
+
+        private static string ResolveBadge(BufferInfo buf, BufferCardMode mode)
+        {
+            return (mode, buf.Role) switch
+            {
+                (BufferCardMode.Commercial, BufferRole.CommercialInput) => $"{StatusBadges.GetBufferRoleBadge(true)} ",
+                (BufferCardMode.Commercial, BufferRole.CommercialOutput) => $"{StatusBadges.GetBufferRoleBadge(false)} ",
+                (BufferCardMode.Commercial, BufferRole.MaintenanceReserve) => $"{StatusBadges.GetReserveRoleBadge()} ",
+                (BufferCardMode.EngineSupply, _) => $"{StatusBadges.GetSupplyRoleBadge()} ",
+                _ => string.Empty
+            };
+        }
+
+        /// <summary>
         /// Renders the buffer card into the provided UI builder.
         /// </summary>
         /// <param name="builder">Target UI builder.</param>
@@ -37,15 +123,7 @@ namespace PrettyConvenientMenu.UI.Widgets
             // 1. Header Line
             bool hasCapacityLimit = buf.MaxCapacity > 0.001f;
             string currentText = FormatHelper.FormatQuantity(buf.CurrentAmount, buf.Units);
-
-            string badge = (mode, buf.Role) switch
-            {
-                (BufferCardMode.Commercial, BufferRole.CommercialInput) => $"{StatusBadges.GetBufferRoleBadge(true)} ",
-                (BufferCardMode.Commercial, BufferRole.CommercialOutput) => $"{StatusBadges.GetBufferRoleBadge(false)} ",
-                (BufferCardMode.Commercial, BufferRole.MaintenanceReserve) => $"{StatusBadges.GetReserveRoleBadge()} ",
-                (BufferCardMode.EngineSupply, _) => $"{StatusBadges.GetSupplyRoleBadge()} ",
-                _ => string.Empty
-            };
+            string badge = ResolveBadge(buf, mode);
             string headerText = hasCapacityLimit
                 ? $"{badge}<b>{buf.CargoDisplayName}</b>:  {currentText} / {FormatHelper.FormatQuantity(buf.MaxCapacity, buf.Units)}  ({buf.FillRatio * 100f:F0}%)"
                 : $"{badge}<b>{buf.CargoDisplayName}</b>:  {currentText}";

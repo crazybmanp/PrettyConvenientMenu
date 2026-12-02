@@ -126,18 +126,18 @@ namespace PrettyConvenientMenu.UI.Widgets.ProgressBar
         /// <summary>
         /// Builds and styles the progress bar widget within the provided UIPanelBuilder.
         /// </summary>
-        public void Build(UIPanelBuilder b)
+        public RectTransform? Build(UIPanelBuilder b)
         {
             RectTransform barRt = b.AddProgressBar(0f);
             if (barRt == null)
             {
-                return;
+                return null;
             }
 
             Slider slider = barRt.GetComponent<Slider>();
             if (slider == null)
             {
-                return;
+                return barRt;
             }
 
             slider.interactable = false;
@@ -369,6 +369,8 @@ namespace PrettyConvenientMenu.UI.Widgets.ProgressBar
             {
                 le.preferredHeight = totalHeight;
             }
+
+            return barRt;
         }
     }
 }

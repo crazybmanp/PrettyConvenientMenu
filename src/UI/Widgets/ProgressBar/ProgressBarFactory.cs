@@ -10,6 +10,35 @@ namespace PrettyConvenientMenu.UI.Widgets.ProgressBar
     public static class ProgressBarFactory
     {
         /// <summary>
+        /// Creates a compact 8px mini progress bar for collapsed buffer summaries.
+        /// </summary>
+        public static RectTransform? CreateMiniBar(
+            UIPanelBuilder builder,
+            float stockRatio,
+            float deliveryRatio = 0f,
+            float outgoingRatio = 0f)
+        {
+            SquareProgressBar bar = new SquareProgressBar();
+
+            if (stockRatio > 0.001f)
+            {
+                bar.AddBar(stockRatio, SegmentStyle.Solid(new Color(0.94f, 0.92f, 0.88f, 1f)), StackDirection.Forward);
+            }
+
+            if (deliveryRatio > 0.001f)
+            {
+                bar.AddBar(deliveryRatio, SegmentStyle.Solid(new Color(0.30f, 0.69f, 0.31f, 0.85f)), StackDirection.Forward);
+            }
+
+            if (outgoingRatio > 0.001f)
+            {
+                bar.AddBar(outgoingRatio, SegmentStyle.Solid(new Color(1.0f, 0.60f, 0.0f, 1f)), StackDirection.Backward);
+            }
+
+            return bar.Build(builder);
+        }
+
+        /// <summary>
         /// Creates a commercial commodity progress bar with optional multi-landing stacked breakdown.
         /// </summary>
         public static void CreateCommercialBar(

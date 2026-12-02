@@ -8,7 +8,7 @@ namespace PrettyConvenientMenu.UI.Sections
 {
     internal static class StorageBuffersSection
     {
-        public static void Build(UIPanelBuilder builder, FacilitySnapshot snapshot)
+        public static void Build(UIPanelBuilder builder, FacilitySnapshot snapshot, UIState<bool> expandedState)
         {
             if (snapshot.FacilityType is FacilityType.Depot or FacilityType.Interchange)
             {
@@ -39,7 +39,11 @@ namespace PrettyConvenientMenu.UI.Sections
                 _ => throw new ArgumentOutOfRangeException(nameof(snapshot.FacilityType), snapshot.FacilityType, null)
             };
 
-            builder.AddSection(sectionTitle, b =>
+            string headerLabel = !expandedState.Value && snapshot.Buffers.Count > 0
+                ? $"{sectionTitle} ({snapshot.Buffers.Count})"
+                : sectionTitle;
+
+            builder.AddExpandable(headerLabel, expandedState, b =>
             {
                 if (snapshot.Buffers.Count == 0)
                 {
@@ -51,7 +55,16 @@ namespace PrettyConvenientMenu.UI.Sections
                 {
                     BufferCard.Render(b, buffer, mode);
                 }
-            });
+            }, ExpandableStyle.SectionHeader);
+
+            if (!expandedState.Value && snapshot.Buffers.Count > 0)
+            {
+                foreach (BufferInfo buffer in snapshot.Buffers)
+                {
+                    BufferCard.RenderMini(builder, buffer, mode);
+                }
+                builder.Spacer(6f);
+            }
         }
     }
 }

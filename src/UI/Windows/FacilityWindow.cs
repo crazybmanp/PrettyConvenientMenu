@@ -60,6 +60,7 @@ namespace PrettyConvenientMenu.UI.Windows
         private float savedScrollPos = 1.0f;
         private float savedAnchoredY = 0f;
         private bool isPinned = true;
+        private readonly UIState<bool> buffersExpanded = new UIState<bool>(true);
 
         private GameObject? pinDowelGo;
         private TextMeshProUGUI? pinDowelText;
@@ -178,6 +179,8 @@ namespace PrettyConvenientMenu.UI.Windows
         private void InitializeForIndustry(Industry industry)
         {
             currentIndustry = industry;
+            string indId = industry.identifier ?? string.Empty;
+            buffersExpanded.Value = ModSettings.Current.IsBuffersExpanded(indId);
             isPinned = ModSettings.Current.PinByDefault;
             Title = $"{industry.DisplayName} — Facility Monitor";
 
@@ -352,7 +355,9 @@ namespace PrettyConvenientMenu.UI.Windows
                     FacilityHeaderSection.Build(scrollBuilder, snapshot);
 
                     // 2. Facility-specific Storage Buffers
-                    StorageBuffersSection.Build(scrollBuilder, snapshot);
+                    string indId = currentIndustry?.identifier ?? snapshot.IndustryId ?? string.Empty;
+                    ModSettings.Current.SetBuffersExpanded(indId, buffersExpanded.Value);
+                    StorageBuffersSection.Build(scrollBuilder, snapshot, buffersExpanded);
 
                     // 3. Bottleneck / Facility Diagnostics
                     FacilityDiagnosticsSection.Build(scrollBuilder, snapshot);

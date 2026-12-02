@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
@@ -25,6 +26,9 @@ namespace PrettyConvenientMenu.Settings
 
         [JsonProperty("pinByDefault")]
         public bool PinByDefault { get; set; } = false;
+
+        [JsonProperty("collapsedBufferFacilities")]
+        public HashSet<string> CollapsedBufferFacilities { get; set; } = new HashSet<string>(StringComparer.Ordinal);
 
         [JsonProperty("modifier")]
         [JsonConverter(typeof(StringEnumConverter))]
@@ -62,6 +66,9 @@ namespace PrettyConvenientMenu.Settings
                     ModSettings? loaded = JsonConvert.DeserializeObject<ModSettings>(json);
                     if (loaded != null)
                     {
+                        loaded.CollapsedBufferFacilities = loaded.CollapsedBufferFacilities != null
+                            ? new HashSet<string>(loaded.CollapsedBufferFacilities, StringComparer.Ordinal)
+                            : new HashSet<string>(StringComparer.Ordinal);
                         loaded.FilePath = settingsPath;
                         ModEntryPoint.Log.Info($"Loaded PrettyConvenientMenu settings from {settingsPath} (Track: {loaded.TrackModifier}, Building: {loaded.BuildingModifier})");
                         return Current = loaded;
@@ -105,6 +112,28 @@ namespace PrettyConvenientMenu.Settings
                 {
                     ModEntryPoint.Log.Error(ex, "Failed to apply updated settings from UI.");
                 }
+            }
+        }
+
+        public bool IsBuffersExpanded(string industryId)
+        {
+            return string.IsNullOrEmpty(industryId) || !CollapsedBufferFacilities.Contains(industryId);
+        }
+
+        public void SetBuffersExpanded(string industryId, bool expanded)
+        {
+            if (string.IsNullOrEmpty(industryId))
+            {
+                return;
+            }
+
+            bool changed = expanded
+                ? CollapsedBufferFacilities.Remove(industryId)
+                : CollapsedBufferFacilities.Add(industryId);
+
+            if (changed)
+            {
+                Save();
             }
         }
 

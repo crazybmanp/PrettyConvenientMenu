@@ -1,5 +1,5 @@
 using System;
-using HarmonyLib;
+using System.Reflection;
 using Model;
 using Model.Ops;
 using UnityEngine;
@@ -13,12 +13,14 @@ namespace PrettyConvenientMenu.Data.Helpers
         private delegate float EffectiveRepairPerDayDelegate(RepairTrack instance, out float payRate);
 
         private static readonly Func<Car, float>? calculateRepairWorkOverall =
-            AccessTools.MethodDelegate<Func<Car, float>>(
-                AccessTools.Method(typeof(RepairTrack), "CalculateRepairWorkOverall", new[] { typeof(Car) }));
+            typeof(RepairTrack).GetMethod("CalculateRepairWorkOverall", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(Car) }, null) is { } calcMethod
+                ? (Func<Car, float>)Delegate.CreateDelegate(typeof(Func<Car, float>), calcMethod)
+                : null;
 
         private static readonly EffectiveRepairPerDayDelegate? effectiveRepairPerDayPerCar =
-            AccessTools.MethodDelegate<EffectiveRepairPerDayDelegate>(
-                AccessTools.Method(typeof(RepairTrack), "EffectiveRepairPerDayPerCar"));
+            typeof(RepairTrack).GetMethod("EffectiveRepairPerDayPerCar", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(float).MakeByRefType() }, null) is { } rateMethod
+                ? (EffectiveRepairPerDayDelegate)Delegate.CreateDelegate(typeof(EffectiveRepairPerDayDelegate), rateMethod)
+                : null;
 
         public static float CalculateCarRepairPartsDemand(Car? car)
         {

@@ -63,36 +63,12 @@ namespace PrettyConvenientMenu.Interaction
         {
             industry = null;
             Collider? hitCollider = hit.collider;
-            if (hitCollider == null || OpsController.Shared is not { AllIndustries: { } allIndustries })
+            if (hitCollider == null || hitCollider.gameObject == null || OpsController.Shared is not { AllIndustries: { } allIndustries })
             {
                 return false;
             }
 
-            GameObject hitObject = hitCollider.gameObject;
-            if (hitObject == null)
-            {
-                return false;
-            }
-
-            // Strategy 1: Scene Hierarchy Name Matching
-            if (TryResolveFromHierarchy(hitObject, allIndustries, out industry))
-            {
-                return true;
-            }
-
-            // Strategy 2: Prop Definition Identifier Matching
-            if (TryResolveFromProp(hitObject, allIndustries, out industry))
-            {
-                return true;
-            }
-
-            // Strategy 3: Operational Track Spatial Footprint
-            if (TryResolveFromSpatialProximity(hit, hitCollider, allIndustries, out industry))
-            {
-                return true;
-            }
-
-            return false;
+            return TryResolveFromSpatialProximity(hit, hitCollider, allIndustries, out industry);
         }
 
         private static bool IsFacilityClickable(Industry candidate)
@@ -112,52 +88,6 @@ namespace PrettyConvenientMenu.Interaction
             }
 
             return true;
-        }
-
-        private static bool TryResolveFromHierarchy(GameObject hitObject, Industry[] allIndustries, out Industry? industry)
-        {
-            industry = null;
-            for (Transform? current = hitObject.transform; current != null; current = current.parent)
-            {
-                string objName = current.gameObject.name;
-                foreach (Industry? candidate in allIndustries)
-                {
-                    if (candidate is { identifier: { Length: > 0 } id } &&
-                        IsFacilityClickable(candidate) &&
-                        (objName.IndexOf(id, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                         candidate.name.Equals(objName, StringComparison.OrdinalIgnoreCase)))
-                    {
-                        industry = candidate;
-                        return true;
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        private static bool TryResolveFromProp(GameObject hitObject, Industry[] allIndustries, out Industry? industry)
-        {
-            industry = null;
-            PropInstance? prop = hitObject.GetComponentInParent<PropInstance>();
-            if (prop == null || string.IsNullOrEmpty(prop.identifier))
-            {
-                return false;
-            }
-
-            string propId = prop.identifier;
-            foreach (Industry? candidate in allIndustries)
-            {
-                if (candidate is { identifier: { Length: > 0 } id } &&
-                    IsFacilityClickable(candidate) &&
-                    propId.IndexOf(id, StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    industry = candidate;
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private static bool TryResolveFromSpatialProximity(RaycastHit hit, Collider hitCollider, Industry[] allIndustries, out Industry? industry)
@@ -180,11 +110,12 @@ namespace PrettyConvenientMenu.Interaction
             }
 
             Vector3 gamePoint = hit.point.WorldToGame();
-            float bestDistanceSq = SidingClearanceRadius * SidingClearanceRadius;
+            float bestBoundsDistSq = SidingClearanceRadius * SidingClearanceRadius;
+            float bestClickDistSq = float.MaxValue;
 
             foreach (Industry? candidate in allIndustries)
             {
-                if (candidate is not { Components: { } components } || !IsFacilityClickable(candidate))
+                if (candidate == null || !IsFacilityClickable(candidate))
                 {
                     continue;
                 }
@@ -197,37 +128,73 @@ namespace PrettyConvenientMenu.Interaction
                     continue;
                 }
 
-                foreach (IndustryComponent? comp in components)
+                (float boundsDistSq, float clickDistSq) = MeasureClosestIndustrySpans(buildingBounds, hit.point, candidate);
+                if (boundsDistSq < bestBoundsDistSq - 0.01f ||
+                    (Mathf.Abs(boundsDistSq - bestBoundsDistSq) <= 0.01f && clickDistSq < bestClickDistSq))
                 {
-                    if (comp is not { trackSpans: { } spans })
-                    {
-                        continue;
-                    }
-
-                    foreach (TrackSpan? span in spans)
-                    {
-                        if (span is not { } validSpan)
-                        {
-                            continue;
-                        }
-
-                        IReadOnlyCollection<Vector3> spanPoints = validSpan.GetPoints();
-                        foreach (Vector3 trackGamePoint in spanPoints)
-                        {
-                            Vector3 trackWorldPoint = trackGamePoint.GameToWorld();
-                            Vector3 closestShellPoint = buildingBounds.ClosestPoint(trackWorldPoint);
-                            float distSq = (closestShellPoint - trackWorldPoint).sqrMagnitude;
-                            if (distSq <= bestDistanceSq)
-                            {
-                                bestDistanceSq = distSq;
-                                industry = candidate;
-                            }
-                        }
-                    }
+                    bestBoundsDistSq = boundsDistSq;
+                    bestClickDistSq = clickDistSq;
+                    industry = candidate;
                 }
             }
 
             return industry is not null;
+        }
+
+        private static (float boundsDistSq, float clickDistSq) MeasureClosestIndustrySpans(
+            Bounds buildingBounds,
+            Vector3 clickWorld,
+            Industry candidate)
+        {
+            float minBoundsDistSq = float.MaxValue;
+            float minClickDistSq = float.MaxValue;
+
+            if (candidate.Components is { } components)
+            {
+                foreach (IndustryComponent? comp in components)
+                {
+                    if (comp is { trackSpans: { } spans })
+                    {
+                        AccumulateClosestSpan(buildingBounds, clickWorld, spans, ref minBoundsDistSq, ref minClickDistSq);
+                    }
+                }
+            }
+
+            if (candidate.PassengerStop is { Spans: { Length: > 0 } stopSpans })
+            {
+                AccumulateClosestSpan(buildingBounds, clickWorld, stopSpans, ref minBoundsDistSq, ref minClickDistSq);
+            }
+
+            return (minBoundsDistSq, minClickDistSq);
+        }
+
+        private static void AccumulateClosestSpan(
+            Bounds buildingBounds,
+            Vector3 clickWorld,
+            IEnumerable<TrackSpan> spans,
+            ref float minBoundsDistSq,
+            ref float minClickDistSq)
+        {
+            foreach (TrackSpan? span in spans)
+            {
+                if (span is not { } validSpan)
+                {
+                    continue;
+                }
+
+                foreach (Vector3 trackGamePoint in validSpan.GetPoints())
+                {
+                    Vector3 trackWorldPoint = trackGamePoint.GameToWorld();
+                    float boundsDistSq = (buildingBounds.ClosestPoint(trackWorldPoint) - trackWorldPoint).sqrMagnitude;
+                    float clickDistSq = (clickWorld - trackWorldPoint).sqrMagnitude;
+                    if (boundsDistSq < minBoundsDistSq - 0.01f ||
+                        (Mathf.Abs(boundsDistSq - minBoundsDistSq) <= 0.01f && clickDistSq < minClickDistSq))
+                    {
+                        minBoundsDistSq = boundsDistSq;
+                        minClickDistSq = clickDistSq;
+                    }
+                }
+            }
         }
     }
 }

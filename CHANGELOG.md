@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.3
+- Replaced `AccessTools.MethodDelegate` with standard `Delegate.CreateDelegate` in `RepairTrackHelper` and `TransferQueueHelper` to prevent `TypeInitializationException` when an older `0Harmony.dll` is loaded first.
+- Fixed 3D building click resolution (`FacilityResolver`) matching reused building props across towns (e.g., Snowbird Paper vs Appalachian Hardwoods) and resolved passenger station clicks (e.g., Andrews Station) to their own depot instead of neighboring industries.
+
 ## 0.5.2
 - Added distance (`Dist`) column and closest-first sorting to all en-route car groups in the Facility Monitor (#16).
 - Added collapsible storage buffer sections with compact single-row mini bars and persistent fold state in `settings.json` (#14).

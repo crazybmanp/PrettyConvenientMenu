@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using HarmonyLib;
+using System.Reflection;
 using Model.Ops;
 using Model.Ops.Definition;
 using PrettyConvenientMenu.Data.Buffers;
@@ -19,8 +19,8 @@ namespace PrettyConvenientMenu.Data.Helpers
         private static readonly List<SpottedCarInfo> workingCarList = new List<SpottedCarInfo>(16);
 
         private static readonly Func<IndustryComponent, IOpsCar, bool>? carTypeMatches =
-            AccessTools.Method(typeof(IndustryComponent), "CarTypeMatches", new[] { typeof(IOpsCar) }) is { } method
-                ? AccessTools.MethodDelegate<Func<IndustryComponent, IOpsCar, bool>>(method)
+            typeof(IndustryComponent).GetMethod("CarTypeMatches", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic, null, new[] { typeof(IOpsCar) }, null) is { } method
+                ? (Func<IndustryComponent, IOpsCar, bool>)Delegate.CreateDelegate(typeof(Func<IndustryComponent, IOpsCar, bool>), method)
                 : null;
 
         /// <summary>

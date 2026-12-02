@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using HarmonyLib;
 using Model.Ops;
 using Model.Ops.Definition;
 using PrettyConvenientMenu.Data.Buffers;
@@ -16,6 +17,11 @@ namespace PrettyConvenientMenu.Data.Helpers
     public static class TransferQueueHelper
     {
         private static readonly List<SpottedCarInfo> workingCarList = new List<SpottedCarInfo>(16);
+
+        private static readonly Func<IndustryComponent, IOpsCar, bool>? carTypeMatches =
+            AccessTools.Method(typeof(IndustryComponent), "CarTypeMatches", new[] { typeof(IOpsCar) }) is { } method
+                ? AccessTools.MethodDelegate<Func<IndustryComponent, IOpsCar, bool>>(method)
+                : null;
 
         /// <summary>
         /// Sequences active progression and storage queues for all unloaders and loaders on the spur.
@@ -125,6 +131,17 @@ namespace PrettyConvenientMenu.Data.Helpers
                     }
                 }
             }
+        }
+
+        private static bool CarTypeMatches(IndustryComponent component, IOpsCar opsCar)
+        {
+            // TeleportLoadingIndustry checks carTypeFilter.Matches directly rather than IndustryComponent.CarTypeMatches.
+            if (component is TeleportLoadingIndustry || carTypeMatches == null)
+            {
+                return component.carTypeFilter.Matches(opsCar.CarType);
+            }
+
+            return carTypeMatches(component, opsCar);
         }
 
         private static int CountDrawers(Industry industry, IndustryComponent component, Load load)
@@ -262,7 +279,7 @@ namespace PrettyConvenientMenu.Data.Helpers
                 if (carInfo.IsClassified) continue;
 
                 IOpsCar opsCar = carInfo.OpsCar;
-                if (opsCar == null || !component.carTypeFilter.Matches(opsCar.CarType))
+                if (opsCar == null || !CarTypeMatches(component, opsCar))
                 {
                     continue;
                 }

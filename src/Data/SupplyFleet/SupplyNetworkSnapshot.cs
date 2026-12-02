@@ -176,12 +176,13 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
         public bool HasRepairAlert { get; set; }
         public string? AlertText { get; set; }
 
-        public bool OwnsDestination(string destinationId)
+        public bool OwnsDestination(string destinationId, string? loadId = null)
         {
             for (int i = 0; i < Bars.Count; i++)
             {
                 if (Bars[i].DestinationPosition.HasValue &&
-                    string.Equals(Bars[i].DestinationPosition!.Value.Identifier, destinationId, StringComparison.OrdinalIgnoreCase))
+                    string.Equals(Bars[i].DestinationPosition!.Value.Identifier, destinationId, StringComparison.OrdinalIgnoreCase) &&
+                    (string.IsNullOrEmpty(loadId) || (Bars[i].Load != null && string.Equals(Bars[i].Load.id, loadId, StringComparison.OrdinalIgnoreCase))))
                 {
                     return true;
                 }
@@ -647,12 +648,18 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
             SupplyCarInfo carInfo,
             Dictionary<string, HashSet<string>> spottedCache)
         {
+            string? loadId = carInfo.CurrentLoad?.id;
             for (int i = 0; i < nodes.Count; i++)
             {
                 SupplyFacilityNode node = nodes[i];
                 for (int b = 0; b < node.Bars.Count; b++)
                 {
                     if (!node.Bars[b].DestinationPosition.HasValue) continue;
+                    if (!string.IsNullOrEmpty(loadId) &&
+                        (node.Bars[b].Load == null || !string.Equals(node.Bars[b].Load.id, loadId, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        continue;
+                    }
                     if (IsCarSpottedAt(carInfo.CarId, node.Bars[b].DestinationPosition!.Value, spottedCache))
                     {
                         AddUnique(node.ActiveCars, carInfo);
@@ -712,9 +719,13 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
 
         private static bool AttachToFacility(List<SupplyFacilityNode> nodes, string destId, SupplyCarInfo carInfo)
         {
+            string? loadId = !string.IsNullOrEmpty(carInfo.ActiveOrder?.LoadId)
+                ? carInfo.ActiveOrder!.LoadId
+                : carInfo.CurrentLoad?.id;
+
             for (int i = 0; i < nodes.Count; i++)
             {
-                if (nodes[i].OwnsDestination(destId))
+                if (nodes[i].OwnsDestination(destId, loadId))
                 {
                     AddUnique(nodes[i].ActiveCars, carInfo);
                     return true;

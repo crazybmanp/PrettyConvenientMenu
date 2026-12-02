@@ -109,12 +109,9 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
                     CollectOriginsFromIndustry(industry, areaName, snapshot);
 
                     FacilityType facilityType = FacilityClassifier.Classify(industry);
-                    if (facilityType == FacilityType.MaintenanceOfWay)
+                    if (facilityType is FacilityType.MaintenanceOfWay or FacilityType.EngineService)
                     {
                         BuildMowYardNode(industry, areaName, areaColor, store, snapshot, fleetById);
-                    }
-                    else if (facilityType == FacilityType.EngineService)
-                    {
                         BuildFuelSinkNode(industry, areaName, areaColor, store, snapshot, fleetById);
                     }
                 }
@@ -410,7 +407,7 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
                     storageLoaders.Add(storageLoader);
                     foreach (StorageLoader.LoadEntry entry in storageLoader.loads)
                     {
-                        if (entry.load == null) continue;
+                        if (entry.load == null || IsFuelOrRepairLoad(entry.load)) continue;
                         string? prefix = !storageLoader.sharedStorage ? storageLoader.subIdentifier : null;
                         float curStock = industry.Storage != null ? industry.Storage.QuantityInStorage(entry.load, prefix) : 0f;
                         snapshot.MowOrigins.Add(new SupplyOriginInfo
@@ -437,7 +434,7 @@ namespace PrettyConvenientMenu.Data.SupplyFleet
                     string? prefix = !unloader.sharedStorage ? unloader.subIdentifier : null;
                     foreach (StorageUnloader.LoadEntry entry in unloader.loads)
                     {
-                        if (entry.load == null) continue;
+                        if (entry.load == null || IsFuelOrRepairLoad(entry.load)) continue;
                         Load load = entry.load;
                         float maxCap = Mathf.Max(0.001f, entry.storage * load.NominalQuantityPerCarLoad);
                         float curStock = industry.Storage != null ? industry.Storage.QuantityInStorage(load, prefix) : 0f;

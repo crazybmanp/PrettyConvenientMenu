@@ -8,6 +8,7 @@ using PrettyConvenientMenu.Data.Facilities;
 using PrettyConvenientMenu.Settings;
 using PrettyConvenientMenu.UI.Sections;
 using UI.Builder;
+using UI.Common;
 using UI.CompanyWindow;
 using UI.Tooltips;
 using UI.Windows;
@@ -90,8 +91,8 @@ namespace PrettyConvenientMenu.UI.Windows
 
                 FacilityWindow window = WindowManager.Shared.CreateWindowWithComponent<FacilityWindow>();
                 window.identifier = $"PrettyConvenientMenu.Facility.{indId}";
-                ActiveWindows[indId] = window;
                 window.InitializeForIndustry(industry);
+                ActiveWindows[indId] = window;
 
                 if (window.Window != null)
                 {
@@ -102,9 +103,34 @@ namespace PrettyConvenientMenu.UI.Windows
             }
             catch (Exception ex)
             {
+                string facilityName = !string.IsNullOrEmpty(industry?.DisplayName) ? industry!.DisplayName : indId;
                 ModEntryPoint.Log.Error(ex, $"Failed to open FacilityWindow for '{indId}'.");
+                PresentOpenErrorModal(facilityName, ex);
                 return null;
             }
+        }
+
+        private static void PresentOpenErrorModal(string facilityName, Exception ex)
+        {
+            if (ModalAlertController.Shared == null)
+            {
+                return;
+            }
+
+            string title = "Facility Monitor Error";
+            string message =
+                $"Failed to open Facility Monitor for \"{facilityName}\".\n\n" +
+                $"{ex.GetType().Name}: {ex.Message}\n\n" +
+                "Please check Player.log for full details.";
+
+            ModalAlertController.Present(
+                title,
+                message,
+                new (bool ok, string label)[]
+                {
+                    (true, "OK")
+                },
+                _ => { });
         }
 
         private static Vector2? CloseUnpinnedWindows()

@@ -209,6 +209,12 @@ namespace PrettyConvenientMenu.Data.Buffers
                             targetRole = BufferRole.CommercialOutput;
                         }
                     }
+                    else if (CarTrackingHelper.TryGetFuelingStandLoaderInfo(component, out Load? standLoad, out _))
+                    {
+                        load ??= standLoad;
+                        isUnload = false;
+                        targetRole = null;
+                    }
                     break;
             }
 

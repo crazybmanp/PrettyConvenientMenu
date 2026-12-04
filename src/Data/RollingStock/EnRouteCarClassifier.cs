@@ -189,15 +189,21 @@ namespace PrettyConvenientMenu.Data.RollingStock
                     continue;
                 }
 
-                if (destComp is StorageLoader or IndustryLoaderBase or IndustrySeller || (isGeneralComponent && generalDestType == AutoDestinationType.Empty))
+                bool isFuelingStandLoader = CarTrackingHelper.TryGetFuelingStandLoaderInfo(destComp, out Load? standLoad, out _);
+
+                if (destComp is StorageLoader or IndustryLoaderBase or IndustrySeller
+                    || isFuelingStandLoader
+                    || (isGeneralComponent && generalDestType == AutoDestinationType.Empty))
                 {
                     Load? outLoad = destComp is IndustryLoaderBase { load: { } lLoad }
                         ? lLoad
                         : (destComp is IndustrySeller seller && !string.IsNullOrEmpty(seller.loadId)
                             ? CarLoadLibrary.GetLoad(seller.loadId)
-                            : (isGeneralComponent
-                                ? generalLoad
-                                : (!string.IsNullOrEmpty(waybill.Tag) ? CarLoadLibrary.GetLoad(waybill.Tag) : null)));
+                            : (isFuelingStandLoader
+                                ? standLoad
+                                : (isGeneralComponent
+                                    ? generalLoad
+                                    : (!string.IsNullOrEmpty(waybill.Tag) ? CarLoadLibrary.GetLoad(waybill.Tag) : null))));
 
                     // Fallback for Supply Fleet outbound Work Orders heading to a multi-load StorageLoader
                     if (outLoad == null && destComp is StorageLoader && SupplyFleetStore.Shared != null)

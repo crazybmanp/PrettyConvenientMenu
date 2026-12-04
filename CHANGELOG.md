@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.4
+- Added support for **General Waybilling v0.3.1** `FuelingStandLoader` components (such as fueling stands and repair parts tracks), classifying waybilled cars as active loading with queue/ETA and buffer matching instead of `Misspotted`.
+- Added a fallback in `SpottedCarClassifier` so cars waybilled to any component on a spur are never marked `Misspotted`.
+
 ## 0.5.3
 - Replaced `AccessTools.MethodDelegate` with standard `Delegate.CreateDelegate` in `RepairTrackHelper` and `TransferQueueHelper` to prevent `TypeInitializationException` when an older `0Harmony.dll` is loaded first.
 - Fixed 3D building click resolution (`FacilityResolver`) matching reused building props across towns (e.g., Snowbird Paper vs Appalachian Hardwoods) and resolved passenger station clicks (e.g., Andrews Station) to their own depot instead of neighboring industries.

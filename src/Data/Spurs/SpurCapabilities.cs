@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Model.Ops;
+using PrettyConvenientMenu.Data.Helpers;
 
 namespace PrettyConvenientMenu.Data.Spurs
 {
@@ -67,7 +68,7 @@ namespace PrettyConvenientMenu.Data.Spurs
                 IndustryComponent comp = components[i];
                 if (comp is Interchange) isInterchange = true;
                 else if (comp is IndustryUnloader) canUnload = true;
-                else if (comp is IndustryLoaderBase or IndustrySeller) canLoad = true;
+                else if (comp is IndustryLoaderBase or IndustrySeller || CarTrackingHelper.TryGetFuelingStandLoaderInfo(comp, out _, out _)) canLoad = true;
                 else if (comp is RepairTrack) canRepair = true;
                 else if (comp is TeamTrack) canTeamTrack = true;
                 else if (comp is StorageUnloader or StorageLoader) canStorageTransfer = true;

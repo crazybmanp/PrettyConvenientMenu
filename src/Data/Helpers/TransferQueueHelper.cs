@@ -129,6 +129,19 @@ namespace PrettyConvenientMenu.Data.Helpers
                         }
                         break;
                     }
+
+                    default:
+                    {
+                        if (CarTrackingHelper.TryGetFuelingStandLoaderInfo(comp, out Load? outLoad, out float nominalRatePerMin) && outLoad != null)
+                        {
+                            string? prefix = !comp.sharedStorage ? comp.subIdentifier : null;
+                            float currentStock = industry.Storage?.QuantityInStorage(outLoad, prefix) ?? 0f;
+                            BufferInfo? matchingBuffer = buffers.FindMatching(comp, outLoad);
+
+                            SequenceQueue(trackCars, comp, outLoad, industry, currentStock, nominalRatePerMin, isUnload: false, matchingBuffer);
+                        }
+                        break;
+                    }
                 }
             }
         }

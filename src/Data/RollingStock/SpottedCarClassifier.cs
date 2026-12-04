@@ -214,6 +214,18 @@ namespace PrettyConvenientMenu.Data.RollingStock
                 }
             }
 
+            if (carInfo.OpsCar?.Waybill is { } waybill)
+            {
+                foreach (IndustryComponent comp in componentsOnSpur)
+                {
+                    if (CarTrackingHelper.IsWaybilledHere(waybill, industry, comp))
+                    {
+                        carInfo.MarkPassive("Spotted");
+                        return true;
+                    }
+                }
+            }
+
             return false;
         }
 

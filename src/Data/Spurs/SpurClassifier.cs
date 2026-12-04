@@ -78,7 +78,8 @@ namespace PrettyConvenientMenu.Data.Spurs
 
             foreach (IndustryComponent comp in components)
             {
-                if (comp is not (IndustryLoaderBase or IndustryUnloader or RepairTrack or TeamTrack or StorageLoader or StorageUnloader or IndustrySeller or Interchange))
+                if (comp is not (IndustryLoaderBase or IndustryUnloader or RepairTrack or TeamTrack or StorageLoader or StorageUnloader or IndustrySeller or Interchange)
+                    && !CarTrackingHelper.TryGetFuelingStandLoaderInfo(comp, out _, out _))
                 {
                     continue;
                 }

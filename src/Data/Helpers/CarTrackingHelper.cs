@@ -108,6 +108,48 @@ namespace PrettyConvenientMenu.Data.Helpers
         }
 
         /// <summary>
+        /// Inspects a General Waybilling <c>FuelingStandLoader</c> via reflection to extract its
+        /// target load and per-minute loading rate.
+        /// </summary>
+        public static bool TryGetFuelingStandLoaderInfo(
+            IndustryComponent? component,
+            out Load? targetLoad,
+            out float ratePerMin)
+        {
+            targetLoad = null;
+            ratePerMin = 0f;
+            if (component == null || component.GetType().Name != "FuelingStandLoader")
+            {
+                return false;
+            }
+
+            Type type = component.GetType();
+            targetLoad = type.GetProperty("TargetLoad")?.GetValue(component) as Load;
+            if (targetLoad == null)
+            {
+                return false;
+            }
+
+            if (type.GetProperty("FuelingStand")?.GetValue(component) is global::RollingStock.CarLoadTargetLoader stand && stand.outputRate > 0f)
+            {
+                ratePerMin = stand.outputRate * 60f;
+            }
+            else if (component.Industry?.Components is { } siblings)
+            {
+                foreach (IndustryComponent sibling in siblings)
+                {
+                    if (sibling is IndustryUnloader unloader && unloader.load == targetLoad && unloader.carUnloadRate > 0f)
+                    {
+                        ratePerMin = unloader.carUnloadRate / 1440f;
+                        break;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
         /// A captive loader does not order empties. A captive unloader does not order loads.
         /// Those are the two auto-destination stops the game offers for captive service.
         /// </summary>
@@ -122,7 +164,8 @@ namespace PrettyConvenientMenu.Data.Helpers
                 case IndustrySeller:
                     return true;
                 default:
-                    return TryGetGeneralComponentInfo(component, out _, out _);
+                    return TryGetGeneralComponentInfo(component, out _, out _)
+                        || TryGetFuelingStandLoaderInfo(component, out _, out _);
             }
         }
 
